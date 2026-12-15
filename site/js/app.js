@@ -441,7 +441,7 @@
   };
 
   /* type de visuel de ce site -> pictogramme de la démo */
-  const KIND = { chiffre: "card", jauge: "gauge", courbe: "line", barres: "rang", pareto: "pareto", colonnes: "histo", empile: "pile", chaleur: "chaleur", entonnoir: "funnel", liste: "rang" };
+  const KIND = { chiffre: "card", jauge: "gauge", courbe: "line", barres: "rang", pareto: "pareto", colonnes: "histo", empile: "pile", chaleur: "chaleur", entonnoir: "funnel", liste: "rang", axe: "line" };
 
   function toast(msg, undo) {
     const el = $("#toasts"); el.innerHTML = "";
@@ -598,6 +598,7 @@
       a.innerHTML = `
         <header class="w-h">
           <button type="button" class="grip" draggable="true" aria-label="Déplacer « ${esc(m.nom)} » (glisser, ou utiliser les flèches)">${IC.grip}</button>
+          ${Pictos.nom(c.id) ? `<span class="w-p" title="${esc(m.nom)}">${Pictos.html(c.id, 20)}</span>` : ""}
           <div class="w-t"><h3 id="ct-${c.id}">${esc(m.nom)}</h3><div class="w-sub"><span class="puce"><i style="background:var(--s${fam.couleur})"></i>${esc(fam.nom)}</span></div></div>
           <div class="w-act">
             <button type="button" data-a="tab" aria-pressed="${tabOn}" aria-label="${tabOn ? "Afficher le graphique" : "Afficher les valeurs sous forme de tableau"}" title="Vue tableau">${tabOn ? IC.chart : IC.table}</button>

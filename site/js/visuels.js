@@ -28,7 +28,8 @@
     const inner =
       `<text x="150" y="72" text-anchor="middle" class="gros" ${tip(`${meta.nom} : ${F.n(p.v)} ${meta.unite}`)}>${F.n(p.v)}</text>` +
       `<text x="150" y="98" text-anchor="middle" class="unite">${esc(meta.unite)}</text>` +
-      `<text x="150" y="126" text-anchor="middle" class="delta ${d.cls}">${esc(d.txt)}</text>`;
+      `<text x="150" y="126" text-anchor="middle" class="delta ${d.cls}">${esc(d.txt)}</text>` +
+      (window.Pictos ? window.Pictos.dansSvg(meta.id, 12, 10, 34) : "");
     return { svg: svg(300, 140, inner, `${meta.nom} : ${F.n(p.v)} ${meta.unite}. ${d.txt}`), libelle: "" };
   }
 
@@ -256,6 +257,101 @@
     afficher();
   }
 
+  /* ------------------------------------------------------------ axe routier : une ligne, un trait par point de repère (PR) */
+  const AXE_CHOIX = {};        // axe choisi par indicateur (mémorisé le temps de la visite)
+  let axeN = 0;
+  const axeCourant = (meta, p) => p.axes.find((a) => a.nom === AXE_CHOIX[meta.id]) || p.axes[0];
+
+  /* « PR 47, de 300 à 399 m » : position d'une tranche le long de l'axe (pos est en tranches de `pas` mètres) */
+  const posTxt = (pas, pos) => { const m = pos * pas, d = m % 1000; return pas >= 1000 ? `PR ${Math.floor(m / 1000)}` : `PR ${Math.floor(m / 1000)}, de ${d} à ${d + pas - 1} m`; };
+  const kmTxt = (km) => F.n(Math.round(km * 10) / 10);
+  const classeT = (t) => (t >= 2 ? "tue" : t === 1 ? "t1" : "f1");
+
+  function profilAxe(meta, a, pas, coms) {
+    const L = 56, R = 18, T = 18, iw = W - L - R, ih = 212;
+    /* Regroupement à l'affichage : tranches de 100 m sur un axe court, plus larges sur un axe long, pour que les traits restent lisibles. */
+    const brut = a.pk, k0 = Math.min(...brut.map((x) => x[0])), k1 = Math.max(...brut.map((x) => x[0]));
+    const k = [1, 2, 5, 10, 20, 50, 100].find((q) => (k1 - k0 + 1) / q <= Math.floor(iw / 5)) || 200;
+    const reg = new Map();
+    brut.forEach(([pos, n, t, ci]) => { const g = Math.floor(pos / k), e = reg.get(g) || { n: 0, t: 0, c: {} }; e.n += n; e.t += t; e.c[ci] = (e.c[ci] || 0) + n; reg.set(g, e); });
+    const tr = [...reg.entries()].sort((p, q) => p[0] - q[0]).map(([g, e]) => [g, e.n, e.t, +Object.entries(e.c).sort((p, q) => q[1] - p[1])[0][0]]);
+    const pas2 = pas * k, pk = pas2 / 1000;
+    const km = (x) => x * pk;
+    const xs = tr.map((x) => km(x[0]));
+    let lo = Math.min(...xs), hi = Math.max(...xs) + pk;
+    if (hi - lo < 4) { const m = (lo + hi) / 2; lo = m - 2; hi = m + 2; }
+    const maxn = Math.max(...tr.map((x) => x[1]));
+    const e = F.echelle(maxn);
+    const X = (k) => L + (iw * (k - lo)) / (hi - lo);
+    const Y = (n) => T + ih * (1 - n / e.max);
+    const y0 = Y(0);
+    const r = Math.max(1.8, Math.min(4.5, (iw / ((hi - lo) / pk)) * 0.45));
+    let g = "";
+    for (let t = 0; t <= e.max + 1e-9; t += e.pas) {
+      g += `<line x1="${L}" x2="${W - R}" y1="${Y(t).toFixed(1)}" y2="${Y(t).toFixed(1)}" class="grille"/><text x="${L - 8}" y="${(Y(t) + 4).toFixed(1)}" text-anchor="end" class="axe">${F.n(t)}</text>`;
+    }
+    const pasKm = [1, 2, 5, 10, 20, 50, 100, 200, 500].find((s) => (hi - lo) / s <= 14) || 1000;
+    let rep = "";
+    for (let t = Math.ceil(lo / pasKm) * pasKm; t <= hi; t += pasKm) {
+      rep += `<line x1="${X(t).toFixed(1)}" x2="${X(t).toFixed(1)}" y1="${y0 + 6}" y2="${y0 + 12}" class="repere"/><text x="${X(t).toFixed(1)}" y="${y0 + 26}" text-anchor="middle" class="axe">${t}</text>`;
+    }
+    const route = `<line x1="${X(lo).toFixed(1)}" x2="${X(hi).toFixed(1)}" y1="${y0 + 2}" y2="${y0 + 2}" class="route"/><line x1="${X(lo).toFixed(1)}" x2="${X(hi).toFixed(1)}" y1="${y0 + 2}" y2="${y0 + 2}" class="route-axe"/>`;
+    /* bande des communes traversées : une commune par suite de tranches ; la frontière entre deux communes est au milieu du vide qui les sépare */
+    const segs = [];
+    tr.forEach(([pos, , , ci]) => {
+      const d = km(pos), f = d + pk, prec = segs[segs.length - 1];
+      if (prec && prec.ci === ci) prec.f = f;
+      else if (prec) { const mid = (prec.f + d) / 2; prec.f = mid; segs.push({ ci, d: mid, f }); }
+      else segs.push({ ci, d, f });
+    });
+    /* Une bande fine pour l'étendue de chaque commune, et son nom écrit à la verticale dessous (comme sur un profil de course).
+       Les communes les plus longues sont nommées en premier ; une commune trop proche d'une autre n'a que son infobulle. */
+    const yb = y0 + 34, haut = 12, yt = yb + haut + 8, MAXC = 26, ECART = 16;
+    const et = segs.map((s) => { const x1 = X(s.d), x2 = X(s.f), nom = coms[s.ci] || ""; return { s, x1, x2, w: x2 - x1, nom, cx: (x1 + x2) / 2 }; });
+    const posees = [];
+    et.slice().sort((p, q) => q.w - p.w).forEach((o) => { if (o.nom && posees.every((x) => Math.abs(x - o.cx) >= ECART)) { o.lab = true; posees.push(o.cx); } });
+    const court = (n) => (n.length > MAXC ? n.slice(0, MAXC - 1) + "…" : n);
+    const longueur = Math.max(0, ...et.filter((o) => o.lab).map((o) => court(o.nom).length * 6.6));
+    let bande = "", fond = "";
+    et.forEach((o, n) => {
+      if (n % 2 === 0) fond += `<rect x="${o.x1.toFixed(1)}" y="${T}" width="${Math.max(0.5, o.w).toFixed(1)}" height="${ih}" class="seg-bg"/>`;
+      bande += `<rect x="${o.x1.toFixed(1)}" y="${yb}" width="${Math.max(0.5, o.w - 1).toFixed(1)}" height="${haut}" rx="2" class="seg-c s${n % 2}" ${tip(`${o.nom || "Commune inconnue"} : du km ${kmTxt(o.s.d)} au km ${kmTxt(o.s.f)}`)}/>`;
+      if (o.lab) { const x = (o.cx - 4).toFixed(1); bande += `<text x="${x}" y="${yt}" transform="rotate(90 ${x} ${yt})" class="axe seg-t">${esc(court(o.nom))}</text>`; }
+    });
+    const h = yt + longueur + 38;
+    let tiges = "", pts = "";
+    tr.forEach(([pos, n, t, ci]) => {
+      const x = X(km(pos) + pk / 2).toFixed(1), y = Y(n).toFixed(1), cl = classeT(t);
+      tiges += `<line x1="${x}" x2="${x}" y1="${y0 - 3}" y2="${y}" class="tige ${cl}"/>`;
+      pts += `<circle cx="${x}" cy="${y}" r="${r.toFixed(1)}" class="point ${cl}" tabindex="-1" ${tip(`${a.nom}${coms[ci] ? ` · ${coms[ci]}` : ""}, ${posTxt(pas2, pos)} : ${F.n(n)} accident${n > 1 ? "s" : ""}${t ? `, ${F.n(t)} tué${t > 1 ? "s" : ""}` : ", aucun tué"}`)}/>`;
+    });
+    const leg = [["f1", "Aucun tué", 0], ["t1", "1 tué", 100], ["tue", "2 tués ou plus", 190]].map(([cl, txt, dx]) =>
+      `<circle cx="${L + dx}" cy="${h - 18}" r="5" class="point ${cl}"/><text x="${L + dx + 12}" y="${h - 14}" class="axe">${txt}</text>`).join("") +
+      `<text x="${W - R}" y="${h - 14}" text-anchor="end" class="axe">Point kilométrique (km) · tranches de ${pas2 >= 1000 ? F.n(pas2 / 1000) + " km" : pas2 + " m"}</text>`;
+    const lib = `${meta.nom} : ${a.nom}, ${F.n(a.n)} accidents, du km ${kmTxt(lo)} au km ${kmTxt(hi)}. ` +
+      liste(tr.slice().sort((x, y) => y[1] - x[1]).map((x) => [posTxt(pas2, x[0]), F.n(x[1])]), 6);
+    return svg(W, h, fond + g + route + bande + tiges + pts + rep + leg, lib);
+  }
+
+  function axe(meta, p) {
+    if (!p.axes.length) return { svg: `<p class="vide">Aucun accident n'est placé sur un axe pour ce territoire et cette période.</p>`, libelle: "" };
+    const id = "axe-" + meta.id + "-" + ++axeN, a0 = axeCourant(meta, p);
+    const html = `<div class="axe-v"><div class="axe-barre"><label for="${id}">Axe</label><select id="${id}">${p.axes.map((a) => `<option value="${esc(a.nom)}" ${a === a0 ? "selected" : ""}>${esc(a.nom)} · ${F.n(a.n)} accident${a.n > 1 ? "s" : ""}</option>`).join("")}</select>` +
+      `<span class="axe-s" aria-live="polite"></span></div><div class="axe-g"></div></div>`;
+    return { svg: html, libelle: "", apres: (el) => {
+      const sel = el.querySelector("select"), zone = el.querySelector(".axe-g"), s = el.querySelector(".axe-s");
+      const dessiner = () => {
+        const a = p.axes.find((x) => x.nom === sel.value) || p.axes[0];
+        AXE_CHOIX[meta.id] = a.nom;
+        zone.innerHTML = profilAxe(meta, a, p.pas, p.coms);
+        const k = a.pk.map((x) => x[0] * p.pas / 1000);
+        s.textContent = `${F.n(a.n)} accident${a.n > 1 ? "s" : ""}, ${F.n(a.tues)} tué${a.tues > 1 ? "s" : ""}, du km ${kmTxt(Math.min(...k))} au km ${kmTxt(Math.max(...k) + p.pas / 1000)}`;
+      };
+      sel.addEventListener("change", dessiner);
+      dessiner();
+    } };
+  }
+
   /* ------------------------------------------------------------ tableau (vue accessible) et exports */
   function tableau(meta, p, ctx) {
     const v = meta.visuel;
@@ -276,6 +372,10 @@
     if (v === "liste") {
       return { head: p.colonnes, rows: p.pied ? [...p.lignes, p.pied] : p.lignes };
     }
+    if (v === "axe") {
+      const a = p.axes.length ? axeCourant(meta, p) : null;
+      return { head: ["Axe", "Position (PR + distance)", "Commune", "Accidents", "Tués"], rows: a ? a.pk.map(([pos, n, t, ci]) => [a.nom, posTxt(p.pas, pos), p.coms[ci], n, t]) : [] };
+    }
     const head = ["Catégorie", `Valeur (${u})`, "Part (%)"].concat(v === "pareto" ? ["Part cumulée (%)"] : []);
     const rows = p.cat.map((c, i) => [c, p.v[i], p.part[i]].concat(v === "pareto" ? [p.cumul[i]] : []));
     if (p.nd && p.nd.n) rows.push(["Non renseigné", p.nd.n, p.nd.part].concat(v === "pareto" ? [""] : []));
@@ -289,6 +389,7 @@
     if (v === "courbe") return p.series.flatMap((s) => p.labels.map((l, i) => [l, s.nom, s.v[i]]).concat(s.prec ? p.labels.map((l, i) => [l, s.nom + " " + (ctx && ctx.annPrec ? ctx.annPrec : "N-1"), s.prec[i]]) : []));
     if (v === "empile") return p.series.flatMap((s) => p.cat.map((c, i) => [c, s.nom, s.v[i]]));
     if (v === "chaleur") return p.lignes.flatMap((l, i) => p.colonnes.map((c, j) => [l, c, p.v[i][j]]));
+    if (v === "axe") return p.axes.flatMap((a) => a.pk.flatMap(([pos, n, t, ci]) => { const c = `${a.nom} · ${posTxt(p.pas, pos)}${p.coms[ci] ? " · " + p.coms[ci] : ""}`; return [[c, "accidents", n], [c, "tués", t]]; }));
     if (v === "liste") {
       const rows = p.pied ? [...p.lignes, p.pied] : p.lignes;
       return rows.flatMap((r) => p.colonnes.slice(2).map((c, k) => [r[0], c, r[k + 2]]));
@@ -299,9 +400,9 @@
   }
 
   const RENDUS = { chiffre, jauge, courbe, barres: (m, p, c) => barres(m, p, c, false), pareto: (m, p, c) => barres(m, p, c, true),
-    colonnes, empile, chaleur, entonnoir, liste: listeClassee };
+    colonnes, empile, chaleur, entonnoir, liste: listeClassee, axe };
   const NOMS_TYPES = { chiffre: "Chiffre clé", jauge: "Jauge", courbe: "Courbe", barres: "Barres", pareto: "Classement cumulé",
-    colonnes: "Histogramme", empile: "Barres empilées", chaleur: "Carte de chaleur", entonnoir: "Entonnoir", liste: "Liste classée" };
+    colonnes: "Histogramme", empile: "Barres empilées", chaleur: "Carte de chaleur", entonnoir: "Entonnoir", liste: "Liste classée", axe: "Axe routier" };
   const LECTURE = {
     chiffre: "Le grand nombre est la valeur sur la période choisie. La flèche compare avec l'année précédente (seulement quand une année précise est choisie).",
     jauge: "L'arc se remplit en proportion de la valeur sur l'échelle indiquée à ses deux extrémités.",
@@ -312,6 +413,7 @@
     empile: "Chaque barre représente 100 % d'une catégorie, découpée selon la gravité. Les pourcentages comparent les catégories entre elles ; l'effectif total est indiqué à droite.",
     chaleur: "Plus une case est foncée, plus le nombre est élevé. Lignes : jours de la semaine ; colonnes : heures.",
     entonnoir: "Chaque barre est une étape ; sa largeur est proportionnelle au nombre de personnes. Le pourcentage est la part par rapport à la première étape.",
+    axe: "La ligne grise est la route, graduée en kilomètres. Chaque trait vertical regroupe les accidents d'une tranche de 100 m : sa hauteur est le nombre d'accidents, sa couleur le nombre de personnes tuées (bleu : aucune, orange : une, rouge : deux ou plus). La bande sous la ligne indique les communes traversées. Choisissez l'axe dans la liste ; survolez un point pour lire le détail.",
     liste: "Cliquez sur un en-tête de colonne pour trier, une deuxième fois pour inverser. Le champ « Filtrer » cherche dans les noms. La dernière ligne regroupe ce qui n'est pas listé.",
   };
 

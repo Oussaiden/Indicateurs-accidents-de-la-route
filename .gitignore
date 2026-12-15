@@ -5,3 +5,4 @@ donnees/officiel/insee/
 !donnees/officiel/communes.csv
 __pycache__/
 *.pyc
+image-couverture-*.png

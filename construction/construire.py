@@ -131,6 +131,9 @@ def filtre(an_min, an_max, territoire):
 def executer(con, sql, an_min, an_max, region):
     txt = (sql.replace("{{filtre}}", filtre(an_min, an_max, region))
               .replace("{{limite_communes}}", "1000" if region.startswith("d") else "80")
+              .replace("{{pas_m}}", str(PAS_AXE_M))
+              .replace("{{catr_axes}}", "1, 2, 3" if region.startswith("d") else "1")
+              .replace("{{limite_axes}}", "40" if region.startswith("d") else "80")
               .replace("{{an_min}}", str(an_min)).replace("{{an_max}}", str(an_max)))
     cur = con.execute(txt)
     cols = [d[0] for d in cur.description]
@@ -209,6 +212,15 @@ def former(visuel, cols, rows):
             m[(l, c)] = nb(r[i["valeur"]]) or 0
         grille = [[m.get((l, c), 0) for c in colonnes] for l in lignes]
         return {"lignes": lignes, "colonnes": colonnes, "v": grille, "max": max((max(r) for r in grille), default=0)}
+    if visuel == "axe":
+        axes, noms = {}, {}
+        for r in rows:
+            a = axes.setdefault(r[i["axe"]], {"nom": r[i["axe"]], "n": 0, "tues": 0, "pk": []})
+            a["pk"].append([nb(r[i["pos"]]), nb(r[i["n"]]), nb(r[i["t"]]), noms.setdefault(r[i["commune"]] or "", len(noms))])
+            a["n"] += nb(r[i["n"]])
+            a["tues"] += nb(r[i["t"]])
+        liste = sorted(axes.values(), key=lambda a: (-a["n"], a["nom"]))
+        return {"pas": PAS_AXE_M, "coms": list(noms), "axes": liste, "total": sum(a["n"] for a in liste)}
     if visuel == "liste":
         noms = [x for x in cols if not x.startswith("_")]
         lignes, pied = [], None
@@ -225,8 +237,13 @@ def former(visuel, cols, rows):
     raise ValueError(f"visuel inconnu : {visuel}")
 
 
+PAS_AXE_M = 100   # largeur d'une tranche le long d'un axe routier, en mètres
+
+
 def somme(payload):
     """Total d'un payload (pour les contrôles de cohérence)."""
+    if "axes" in payload:
+        return payload["total"]
     if "series" in payload and "labels" in payload:
         return sum(sum(s["v"]) for s in payload["series"])
     if "series" in payload:
@@ -363,6 +380,14 @@ def controles_json(donnees, annees, territoires):
 
     def egal(nom, a, b):
         res.append((nom, a == b, f"{a} contre {b}"))
+
+    for t, tr in donnees["O11"].items():
+        axes = tr["axes"]
+        ok = all(sum(x[1] for x in a["pk"]) == a["n"] and sum(x[2] for x in a["pk"]) == a["tues"] for a in axes)
+        res.append((f"Axes {t} : le total de chaque axe égale la somme de ses tranches", ok, ""))
+        g = donnees["G01"].get(t, {}).get("v")
+        if g is not None:
+            res.append((f"Axes {t} : accidents placés sur un axe ≤ total des accidents", tr["total"] <= g, f"{tr['total']} contre {g}"))
 
     for p in periodes(annees):
         g01 = donnees["G01"][f"FR|{p}"]["v"]

@@ -828,3 +828,27 @@ svg .ligne.neutre { stroke: var(--ink2); }
 .site-pied { max-width: 1760px; margin: 0 auto; padding: 18px 20px 28px; font-size: 13px; color: var(--ink2); text-align: center; }
 .site-pied a { color: var(--brand); font-weight: 600; }
 body.impression .site-pied { display: none; }
+
+/* axe routier : la route est une ligne, un trait par point de repère */
+.axe-barre { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 6px; }
+.axe-barre label { font-size: 13px; font-weight: 600; color: var(--ink2); }
+.axe-barre select { max-width: 260px; }
+.axe-s { font-size: 13px; color: var(--ink2); }
+.axe-v { width: 100%; }
+.axe-g svg { display: block; width: 100%; height: auto; }
+svg .route { stroke: var(--ink2); stroke-width: 9; stroke-linecap: round; opacity: .35; }
+svg .route-axe { stroke: var(--surface); stroke-width: 1.5; stroke-dasharray: 7 7; }
+svg .repere { stroke: var(--ink2); stroke-width: 1.2; }
+svg .tige { stroke: var(--brand); stroke-width: 1.6; opacity: .55; }
+svg .tige.t1 { stroke: var(--warn-t); opacity: .8; }
+svg .tige.tue { stroke: var(--critical); opacity: .85; }
+svg .point.t1 { fill: var(--warn-t); }
+svg .seg-c.s0 { fill: var(--brand-soft); } svg .seg-c.s1 { fill: var(--neu-bg); }
+svg .seg-t { font-size: 12.5px; fill: var(--ink); }
+svg .seg-bg { fill: var(--brand-soft); opacity: .6; }
+svg .point.tue { fill: var(--critical); }
+
+/* pictogrammes par thème : dans l'en-tête des cartes et sur les chiffres clés */
+.w-p { flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin-top: 1px; border-radius: 8px; background: var(--brand-soft); color: var(--brand); }
+svg .pic-k { color: var(--brand); opacity: .75; }
+@media print { .w-p { background: none; } }

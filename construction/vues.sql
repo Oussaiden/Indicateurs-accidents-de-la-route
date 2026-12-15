@@ -24,6 +24,10 @@ select * exclude (ordre, rang) from (
            -- On en extrait le premier numéro, précédé de A (autoroute) ou N (nationale) selon la catégorie de route.
            case when try_cast(catr as integer) in (1, 2) and regexp_extract(voie, '(\d+)', 1) <> ''
                 then (case when try_cast(catr as integer) = 1 then 'A' else 'N' end) || cast(cast(regexp_extract(voie, '(\d+)', 1) as integer) as varchar) end as axe,
+           -- Point de repère (PR) et axe : autoroutes (A), nationales (N) et départementales (D). Le numéro de PR est celui du gestionnaire.
+           try_cast(trim(pr) as integer) as pr, try_cast(trim(pr1) as integer) as pr1,
+           case when try_cast(catr as integer) in (1, 2, 3) and regexp_extract(voie, '(\d+)', 1) <> ''
+                then (case try_cast(catr as integer) when 1 then 'A' when 2 then 'N' else 'D' end) || cast(cast(regexp_extract(voie, '(\d+)', 1) as integer) as varchar) end as axe_pr,
            try_cast(circ as integer) as circ,
            try_cast(nbv as integer) as nbv, try_cast(vosp as integer) as vosp, try_cast(prof as integer) as prof,
            try_cast(plan as integer) as plan, try_cast(surf as integer) as surf, try_cast(infra as integer) as infra,
@@ -62,7 +66,7 @@ v as (
 select c.num_acc, c.an, c.mois, c.jour, c.heure,
        try(isodow(make_date(c.an, c.mois, c.jour))) as jsem,
        c.lum, c.dep, c.com, r.region, c.agg, c.inter, c.atm, c.col, c.lat, c.lon,
-       l.catr, l.voie, l.axe, l.circ, l.surf, l.infra, l.situ, l.vma,
+       l.catr, l.voie, l.axe, l.pr, l.pr1, l.axe_pr, l.circ, l.surf, l.infra, l.situ, l.vma,
        coalesce(u.nb_usagers, 0) as nb_usagers, coalesce(u.nb_tues, 0) as nb_tues,
        coalesce(u.nb_hosp, 0) as nb_hosp, coalesce(u.nb_legers, 0) as nb_legers,
        coalesce(u.nb_indemnes, 0) as nb_indemnes, coalesce(u.pieton, false) as pieton,

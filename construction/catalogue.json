@@ -368,6 +368,27 @@
    "note": "Un axe long et très fréquenté compte plus d'accidents sans être plus dangereux : ramenez au trafic et à la longueur avant de comparer."
   },
   {
+   "id": "O11",
+   "famille": "ou",
+   "nom": "Accidents le long d'un axe routier",
+   "visuel": "axe",
+   "taille": "l",
+   "definition": "L'axe routier est dessiné comme une ligne graduée en kilomètres. Chaque trait vertical regroupe les accidents corporels d'une tranche de 100 m : sa hauteur est le nombre d'accidents, sa couleur dépend du nombre de personnes tuées dans cette tranche (bleu : aucune, orange : une, rouge : deux ou plus). Sous la ligne, une bande indique les communes traversées. Choisissez l'axe dans la liste.",
+   "formule": "Position le long de l'axe = numéro de point de repère (PR) + distance au PR en mètres, regroupée par tranche de 100 m. Accidents par axe : catégorie de route (catr), numéro de voie (voie), PR (pr) et distance (pr1). Pour la France et les régions : autoroutes. Pour un département : autoroutes, nationales et départementales, les 40 axes les plus touchés. La commune d'une tranche est la plus fréquente parmi ses accidents (code commune du fichier des caractéristiques, nom du Code officiel géographique de l'INSEE).",
+   "unite": "accidents",
+   "sens": "neutre",
+   "colonnes": [
+    "lieux.catr",
+    "lieux.voie",
+    "lieux.pr",
+    "lieux.pr1",
+    "caracteristiques.Num_Acc",
+    "caracteristiques.com",
+    "usagers.grav"
+   ],
+   "note": "Le kilomètre affiché est le point de repère du gestionnaire de la route plus la distance saisie en mètres : ce n'est pas toujours un kilométrage exact, et sur une nationale ou une départementale la numérotation redémarre à chaque département. La couleur compte les tués, elle ne mesure pas le danger : un tronçon très fréquenté a plus d'accidents, donc plus de chances d'en avoir un mortel. Les accidents sans PR renseigné ne sont pas placés ; sans distance valable (environ 2 %), ils sont placés au PR. La commune est celle où l'accident est enregistré : à la limite de deux communes, une tranche porte le nom de la plus fréquente."
+  },
+  {
    "id": "U01",
    "famille": "qui",
    "nom": "Âge des tués et des blessés hospitalisés",

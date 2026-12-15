@@ -1,7 +1,7 @@
 # Accidents de la route : indicateurs
 
 Site statique et interactif pour explorer les accidents corporels de la circulation routière en France.
-Le visiteur choisit un point de vue, compose son tableau de bord à partir d'un catalogue de 39 indicateurs,
+Le visiteur choisit un point de vue, compose son tableau de bord à partir d'un catalogue de 40 indicateurs,
 règle la période et le territoire (France, régions, outre-mer compris), et lit chaque visuel avec une aide (définition, formule, lecture).
 Il peut replier la bibliothèque et personnaliser l'apparence (6 palettes de couleurs validées, 4 mises en forme) ; ces choix sont mémorisés dans son navigateur.
 
@@ -108,3 +108,24 @@ Seul le dossier `site/` est publié (environ 90 Mo, un fichier ne dépasse pas 2
 2. Dans ce dossier : `git add .`, `git commit -m "Premier envoi"`, `git remote add origin <adresse du dépôt>`, `git push -u origin main`.
 3. Sur GitHub : Settings > Pages > Source : « GitHub Actions ». Le fichier `.github/workflows/pages.yml` publie ensuite `site/` à chaque envoi sur `main`.
 4. Après une reconstruction des données (`Reconstruire-donnees-officielles.bat`), refaire `git add .`, `git commit`, `git push` : le site est mis à jour.
+
+## Axe routier et point kilométrique
+
+L'indicateur « Accidents le long d'un axe routier » (O11) dessine un axe comme une ligne graduée en kilomètres. La position
+d'un accident est le numéro de point de repère (PR) plus la distance au PR en mètres (`pr` et `pr1` du fichier des lieux),
+regroupée par tranche de 100 m (`PAS_AXE_M` dans `construction/construire.py`). Chaque trait vertical porte le nombre
+d'accidents de la tranche ; sa couleur suit le nombre de tués : bleu (aucun), orange (un), rouge (deux ou plus).
+
+- Pour la France et les régions : les 80 autoroutes les plus touchées. Pour un département : les 40 axes les plus touchés parmi les
+  autoroutes, nationales et départementales (le PR redémarre à chaque département, d'où ce choix).
+- Le kilomètre affiché est celui des repères du gestionnaire, pas toujours un kilométrage exact.
+- Sous la ligne, une bande indique les communes traversées (la commune la plus fréquente de chaque tranche, nom du COG de l'INSEE).
+- À l'écran, les tranches sont regroupées selon la longueur de l'axe (100 m, 200 m, 1 km…) pour rester lisibles ; la vue tableau garde les tranches de 100 m.
+- Les accidents sans PR ne sont pas placés ; sans distance valable (environ 2 %), ils sont placés au PR.
+- La construction vérifie que le total de chaque axe égale la somme de ses tranches.
+
+## Pictogrammes
+
+Chaque indicateur a un pictogramme de son thème (vélo, piéton, voiture, moto, trottinette, météo…), affiché dans
+l'en-tête de la carte et sur les chiffres clés. Les dessins et l'association indicateur → pictogramme sont dans
+`site/js/pictos.js`.
