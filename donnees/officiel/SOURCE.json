@@ -1,0 +1,8 @@
+{
+ "nom": "Bases de données annuelles des accidents corporels de la circulation routière (ONISR, ministère de l'Intérieur)",
+ "licence": "Licence Ouverte (Etalab)",
+ "url": "https://www.data.gouv.fr/datasets/bases-de-donnees-annuelles-des-accidents-corporels-de-la-circulation-routiere-annees-de-2005-a-2025",
+ "millesime": "2019 à 2025",
+ "extraction": "2026-12-15",
+ "description": "Quatre fichiers par année (caractéristiques, lieux, véhicules, usagers), publiés sur data.gouv.fr. Seuls les accidents corporels sont recensés : ceux avec au moins une victime, enregistrés par les forces de l'ordre."
+}

@@ -1,0 +1,7 @@
+# Données brutes : volumineuses et téléchargeables (voir README, « Données réelles »)
+donnees/fictif/
+donnees/officiel/*.csv
+donnees/officiel/insee/
+!donnees/officiel/communes.csv
+__pycache__/
+*.pyc
