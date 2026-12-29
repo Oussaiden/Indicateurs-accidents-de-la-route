@@ -1,0 +1,8 @@
+{
+ "nom": "Populations municipales au 1er janvier (Insee, recensement de la population)",
+ "licence": "Licence Ouverte (Etalab)",
+ "url": "https://www.insee.fr/fr/statistiques/3698339",
+ "millesime": "2019 à 2025",
+ "extraction": "2026-12-30",
+ "description": "Historique des populations communales, dans les limites des communes au 1er janvier 2026. À Mayotte, en Polynésie française, en Nouvelle-Calédonie et à Wallis-et-Futuna, les recensements sont espacés : les années intermédiaires sont estimées."
+}

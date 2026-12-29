@@ -1,7 +1,7 @@
 # Accidents de la route : indicateurs
 
 Site statique et interactif pour explorer les accidents corporels de la circulation routière en France.
-Le visiteur choisit un point de vue, compose son tableau de bord à partir d'un catalogue de 40 indicateurs,
+Le visiteur choisit un point de vue, compose son tableau de bord à partir d'un catalogue de 42 indicateurs,
 règle la période et le territoire (France, régions, outre-mer compris), et lit chaque visuel avec une aide (définition, formule, lecture).
 Une page à part, « Liste des indicateurs » (adresse du site suivie de `#indicateurs`), présente tous les indicateurs avec un bref résumé, qu'ils soient ou non sur le tableau de bord.
 Il peut replier la bibliothèque et personnaliser l'apparence (6 palettes de couleurs validées, 4 mises en forme) ; ces choix sont mémorisés dans son navigateur.
@@ -75,9 +75,20 @@ Ce que les vrais fichiers imposent, et comment le chargement (`construction/vues
 
 **Communes.** La liste vient du Code officiel géographique de l'INSEE (millésime 2026, Licence Ouverte) : fichiers bruts dans `donnees/officiel/insee/`, transformés par `python construction/preparer_communes.py` en `donnees/officiel/communes.csv` (35 508 communes, arrondissements de Paris, Lyon et Marseille, outre-mer, et 493 communes disparues depuis 2019 par fusion).
 
-**Choisir une commune.** Quand un département est sélectionné, une liste déroulante « Commune » apparaît à côté de « Territoire » (toutes les communes du département qui ont eu au moins un accident). Les données communales sont dans `site/data/communes/<département>.json`, chargé seulement à ce moment-là. Seuls les indicateurs dont les effectifs ont un sens à cette échelle sont fournis : les cinq chiffres clés (accidents, tués, blessés hospitalisés, blessés légers, tués pour 100 accidents), les accidents par mois (avec l'année précédente) et les personnes tuées par année. Les autres cartes l'indiquent. La construction vérifie que les communes d'un département, plus les accidents dont la commune est inconnue, égalent le total du département.
+**Choisir une commune.** Quand un département est sélectionné, une liste déroulante « Commune » apparaît à côté de « Territoire » (toutes les communes du département qui ont eu au moins un accident). Les données communales sont dans `site/data/communes/<département>.json`, chargé seulement à ce moment-là. Seuls les indicateurs dont les effectifs ont un sens à cette échelle sont fournis : les cinq chiffres clés (accidents, tués, blessés hospitalisés, blessés légers, tués pour 100 accidents), le taux de mortalité moyen, les accidents par mois (avec l'année précédente) et les personnes tuées par année. Les autres cartes l'indiquent. La construction vérifie que les communes d'un département, plus les accidents dont la commune est inconnue, égalent le total du département.
 
 **Courbes mensuelles.** Quand une année précise est choisie, chaque courbe mensuelle ajoute automatiquement la même série pour l'année précédente (N-1) en pointillés, avec les totaux et l'évolution dans la légende et l'écart en % dans l'infobulle. La construction vérifie que la série N-1 égale le total de l'année précédente.
+
+## Taux de mortalité (tués pour 100 000 habitants)
+
+Deux indicateurs : `G08` (chiffre clé, pour la période et le territoire choisis) et `Q07` (courbe annuelle).
+
+- **Formule** : tués ÷ habitants × 100 000, avec la population de la même année. Sur plusieurs années : total des tués ÷ total des habitants de chaque année (moyenne annuelle).
+- **Table des habitants** : `donnees/officiel/population.csv` (`code;annee;habitants;estime`), produite par `python construction/preparer_population.py` (`pip install openpyxl`) à partir de l'[historique des populations communales de l'Insee](https://www.insee.fr/fr/statistiques/3698339) et de `population_complements.csv` (arrondissements de Lyon et Marseille, Mayotte, collectivités d'outre-mer ; source sur chaque ligne).
+- **Estimations** (`estime = 1`) : à Mayotte, en Polynésie française, en Nouvelle-Calédonie et à Wallis-et-Futuna, les recensements sont espacés ; les années intermédiaires sont interpolées. Même méthode pour 2024 dans les arrondissements de Lyon et Marseille et les petites collectivités d'outre-mer.
+- **Communes** : seulement le taux moyen de toutes les années. Sous 5 tués, la carte affiche un avertissement. Les tués d'une commune disparue par fusion vont à la commune actuelle (`communes_passage.csv`), dont la population Insee l'inclut. Paris, Lyon et Marseille comptent leurs arrondissements.
+- **Ajouter une année d'accidents** (2026) : si la population de cette année n'est pas encore publiée, la dernière connue est reprise. Quand l'Insee la publie, mettre à jour les fichiers sources et `ANNEES` dans `preparer_population.py`.
+- **Vérification** : métropole 2025, 48,9 tués par million d'habitants ; l'ONISR publie 49.
 
 ## Géographie fictive (phase 1)
 
@@ -87,7 +98,7 @@ Ce que les vrais fichiers imposent, et comment le chargement (`construction/vues
 
 - **Données fictives** : ne jamais citer ces chiffres comme réels.
 - La qualification des **blessés hospitalisés** n'est pas comparable avant et après 2019 (note de l'ONISR) : les cartes concernées l'indiquent.
-- Les **nombres sont bruts** (ni population ni trafic) : on ne compare pas des risques entre territoires.
+- Les **nombres sont bruts**, sauf le taux de mortalité, rapporté aux habitants. Aucun indicateur ne tient compte du trafic.
 - Les **petits effectifs** (moins de 5) sont signalés sur la carte.
 - Le site décrit, il n'explique pas : aucune causalité ni responsabilité ne peut en être déduite.
 - Sur téléphone, les graphiques sont lisibles mais petits ; la vue « Tableau » de chaque carte donne les valeurs.
@@ -96,7 +107,7 @@ Ce que les vrais fichiers imposent, et comment le chargement (`construction/vues
 
 ```
 construction/   dictionnaire.py, referentiel.py, generer_fictif.py, construire.py, vues.sql, catalogue.json
-calculs/        une requête SQL par indicateur (39)
+calculs/        une requête SQL par indicateur (42)
 donnees/        fictif/ (généré, non versionné) et officiel/ (phase 2)
 site/           index.html, css/, js/, data/ (JSON générés)
 ```
@@ -104,7 +115,7 @@ site/           index.html, css/, js/, data/ (JSON générés)
 Sources : [description des bases ONISR](https://www.onisr.securite-routiere.gouv.fr/sites/default/files/2024-10/Description%20des%20bases%20de%20donn%C3%A9es%20annuelles.pdf) (23 octobre 2024, années 2005 à 2023) pour les colonnes et les codes ; [jeu de données sur data.gouv.fr](https://www.data.gouv.fr/datasets/bases-de-donnees-annuelles-des-accidents-corporels-de-la-circulation-routiere-annees-de-2005-a-2025) pour la phase 2.
 
 ## Mettre le site en ligne (GitHub Pages)
-Seul le dossier `site/` est publié (environ 90 Mo, un fichier ne dépasse pas 2 Mo). Les fichiers bruts (`donnees/officiel/*.csv`, `donnees/officiel/insee/`) ne sont pas versionnés : ils se retéléchargent, voir « Données réelles ».
+Seul le dossier `site/` est publié (environ 90 Mo, un fichier ne dépasse pas 2 Mo). Les fichiers bruts (accidents, `donnees/officiel/insee/`) ne sont pas versionnés : ils se retéléchargent, voir « Données réelles ».
 1. Créer un dépôt **public** vide sur GitHub.
 2. Dans ce dossier : `git add .`, `git commit -m "Premier envoi"`, `git remote add origin <adresse du dépôt>`, `git push -u origin main`.
 3. Sur GitHub : Settings > Pages > Source : « GitHub Actions ». Le fichier `.github/workflows/pages.yml` publie ensuite `site/` à chaque envoi sur `main`.

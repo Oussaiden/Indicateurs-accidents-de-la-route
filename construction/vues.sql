@@ -92,3 +92,15 @@ create or replace table veh as
 select v.num_acc, v.id_vehicule, v.catv, v.obs, v.obsm, v.choc, v.manv, v.motor,
        a.an, a.mois, a.region, a.dep, a.agg, a.lum, a.catr, a.vma
 from vehicules v join acc a on a.num_acc = v.num_acc;
+
+-- Population municipale par commune, pour les années présentes dans les accidents. Une année plus récente que la dernière
+-- population publiée reprend cette dernière. « popcom » garde toutes les communes ; « pop » écarte Paris, Lyon et
+-- Marseille, déjà comptées par leurs arrondissements : ses sommes donnent la population d'un territoire.
+create or replace table popcom as
+select y.an, p.code as com, c.dep, r.region, p.habitants, p.estime
+from (select distinct an from acc where an is not null) y
+join population p on p.annee = greatest(least(y.an, (select max(annee) from population)), (select min(annee) from population))
+left join communes c on c.code = p.code
+left join dep_region r on r.dep = c.dep;
+
+create or replace table pop as select * from popcom where com not in ('75056', '69123', '13055');

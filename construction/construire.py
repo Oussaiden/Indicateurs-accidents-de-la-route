@@ -55,6 +55,11 @@ def charger(con, dossier):
     else:
         con.execute("create or replace table communes (code varchar, nom varchar, dep varchar)")
         con.executemany("insert into communes values (?, ?, ?)", [(x[0], x[1], x[2]) for x in COMMUNES])
+    # Population : préparée par preparer_population.py (données officielles, utilisées aussi avec les accidents fictifs).
+    officiel = RACINE / "donnees" / "officiel"
+    con.execute(f"create or replace table population as select * from read_csv('{(officiel / 'population.csv').as_posix()}', delim = ';', header = true, "
+                "columns = {'code': 'varchar', 'annee': 'integer', 'habitants': 'integer', 'estime': 'integer'})")
+    con.execute(f"create or replace table passage as select * from read_csv('{(officiel / 'communes_passage.csv').as_posix()}', delim = ';', header = true, all_varchar = true)")
     # La clé de l'accident s'appelle « Accident_Id » dans le fichier 2022 et « Num_Acc » dans les autres années.
     entetes = {x.strip('"') for f in dossier.glob("caracteristiques-*.csv")
                for x in f.open(encoding="utf-8-sig").readline().strip().split(";")}
@@ -87,6 +92,8 @@ def controles_tables(con):
          abs(un("select count(*) from acc") - un("select count(*) from caract")), "accident(s) d'écart")
     test("Identifiants d'accident en double", un("select count(*) from (select num_acc from caract group by num_acc having count(*) > 1)"), "identifiant(s)")
     test("Dates invalides", un("select count(*) from acc where jsem is null"), "accident(s)")
+    test("Années et départements sans population", un("select count(*) from (select distinct an, dep from acc) a where not exists (select 1 from pop p where p.an = a.an and p.dep = a.dep and p.habitants > 0)"), "cas")
+    test("Communes de la population absentes de la liste des communes", un("select count(*) from (select code from population except select code from communes)"), "commune(s)")
     test("Départements inconnus du référentiel", un("select count(*) from acc where region is null"), "accident(s)")
     test("Heures hors de 0-23", un("select count(*) from acc where heure is null or heure not between 0 and 23"), "accident(s)")
     # Codes hors dictionnaire (cellules vides ou « . » : non renseigné, acceptées ; 0 accepté s'il n'est pas un code).
@@ -153,7 +160,10 @@ def former(visuel, cols, rows):
     i = {c: k for k, c in enumerate(cols)}
     if visuel in ("chiffre", "jauge"):
         v = rows[0][i["valeur"]] if rows else None
-        return {"v": nb(v) if v is not None else 0}
+        out = {"v": nb(v) if v is not None else 0}
+        if "effectif" in i and rows[0][i["effectif"]] < PETIT_EFFECTIF:
+            out["faible"] = nb(rows[0][i["effectif"]])   # taux calculé sur très peu de cas : le site le signale
+        return out
     if visuel == "courbe":
         labels, series = [], {}
         for r in rows:
@@ -278,7 +288,11 @@ def calculer(con, catalogue, annees, territoires, journal):
                     if meta["unite"] == "%":
                         payload["dpts"] = round(payload["v"] - prec, 1)  # écart en points de pourcentage
                     elif prec:
-                        payload["var"] = round(100 * (payload["v"] - prec) / prec, 1)
+                        # un taux (colonne « effectif ») : évolution calculée sur les valeurs non arrondies
+                        v0, v1 = (r2[0][0], rows[0][0]) if "effectif" in cols else (prec, payload["v"])
+                        payload["var"] = round(100 * (v1 - v0) / v0, 1)
+                if "effectif" in cols and p == "tout":
+                    payload["per"] = f"moyenne annuelle {a0}-{a1}"
                 if meta["visuel"] == "courbe" and fixe != "periode" and p != "tout" and (int(p) - 1) in annees:
                     # Courbe mensuelle : on ajoute à chaque série la même série pour l'année précédente (N-1),
                     # rangée dans le même ordre des libellés ; le site la dessine en pointillés.
@@ -295,7 +309,7 @@ def calculer(con, catalogue, annees, territoires, journal):
 
 
 # ------------------------------------------------------------------ communes
-INDICATEURS_COMMUNE = ("G01", "G02", "G03", "G04", "G05", "Q01", "Q02")
+INDICATEURS_COMMUNE = ("G01", "G02", "G03", "G04", "G05", "G08", "Q01", "Q02")
 
 
 def calculer_communes(con, annees):
@@ -358,6 +372,35 @@ def calculer_communes(con, annees):
         tr["Q01"][cle] = {"labels": mois, "series": [serie]}
         if p == "tout":
             tr["Q02"][cle] = {"labels": [str(a) for a in annees], "series": [{"nom": "Valeur", "v": annuel[commune]}]}
+    # Taux de mortalité : seulement la moyenne de toutes les années (sur une seule, un tué ferait varier le taux du simple
+    # au centuple). Les tués des communes disparues vont à leur commune actuelle, dont la population INSEE les inclut ;
+    # ceux des arrondissements comptent aussi pour leur ville (Paris, Lyon, Marseille).
+    con.execute("""create or replace temp table tc as
+        with a as (select coalesce(p.actuel, a.com) as code, a.nb_tues from acc a left join passage p on p.ancien = a.com where a.com is not null)
+        select code, sum(nb_tues) as tues from (
+          select code, nb_tues from a union all
+          select case when code like '751%' then '75056' when code like '6938%' then '69123' else '13055' end, nb_tues
+          from a where code like '751%' or code like '6938%' or code like '132%') group by code""")
+    for commune, taux, tues, actuel, propres, habitants in con.execute("""
+        select l.commune, cast(100000.0 * tc.tues / nullif(h.n, 0) as double), tc.tues, co.nom, s.n, h.n
+        from lst l left join passage p on p.ancien = l.commune left join communes co on co.code = p.actuel
+        left join tc on tc.code = l.commune left join (select commune, sum(tues) as n from cm group by commune) s on s.commune = l.commune
+        left join (select com, sum(habitants) as n from popcom group by com) h on h.com = l.commune""").fetchall():
+        if actuel:
+            pay = {"msg": f"Cette commune fait aujourd'hui partie de {actuel} : son taux est calculé avec celui de cette commune."}
+        elif habitants == 0:   # villages détruits de la Meuse
+            pay = {"msg": "Cette commune n'a aucun habitant : le taux ne peut pas être calculé."}
+        elif taux is None:
+            pay = {"msg": "Population non disponible pour cette commune."}
+        else:
+            pay = {"v": nb(taux), "per": f"moyenne annuelle {annees[0]}-{annees[-1]}"}
+            if tues < PETIT_EFFECTIF:
+                pay["faible"] = nb(tues)
+            if commune in ("75056", "69123", "13055"):
+                pay["note"] = f"Taux de toute la ville, arrondissements compris ({nb(tues)} tués)."
+            elif tues != propres:
+                pay["note"] = f"Compte aussi les tués des communes fusionnées avec elle ({nb(tues)} en tout)."
+        par_dep[noms[commune][0]]["tranches"]["G08"][f"c{commune}|tout"] = pay
     for d in par_dep.values():
         d["communes"].sort(key=lambda x: x[1].lower())
     return par_dep
@@ -371,6 +414,14 @@ def controles_communes(con, par_dep, donnees):
         somme_c = sum(t["v"] for k, t in d["tranches"]["G01"].items() if k.endswith("|tout"))
         total = donnees["G01"].get(f"d{dep}|tout", {}).get("v")
         res.append((f"Communes du département {dep} : somme = total", somme_c + hors.get(dep, 0) == total, f"{somme_c} + {hors.get(dep, 0)} contre {total}"))
+    villes = "('75056', '69123', '13055')"
+    attribues = con.execute(f"select sum(tues) from tc where code not in {villes}").fetchone()[0]
+    ville_entiere = con.execute(f"select coalesce(sum(nb_tues), 0) from acc where com in {villes}").fetchone()[0]
+    sans = con.execute("select coalesce(sum(nb_tues), 0) from acc where com is null").fetchone()[0]
+    total = con.execute("select sum(nb_tues) from acc").fetchone()[0]
+    res.append(("Tués rattachés aux communes pour le taux = total", attribues + ville_entiere + sans == total, f"{attribues} + {ville_entiere} + {sans} contre {total}"))
+    muettes = sum("msg" in t and "Population" in t["msg"] for d in par_dep.values() for t in d["tranches"]["G08"].values())
+    res.append(("Communes sans population", muettes == 0, f"{muettes} commune(s)"))
     return res
 
 
@@ -430,6 +481,11 @@ def controles_json(donnees, annees, territoires):
         o04 = donnees["O04"][f"FR|{p}"]
         attendu = sum(o04["v"][o04["cat"].index(x)] for x in (cat_a, cat_n) if x in o04["cat"])
         egal(f"Accidents {p} : somme des axes numérotés = autoroutes + nationales", sum(donnees["O09"][f"FR|{p}"]["v"]), attendu)
+    # Taux de mortalité : la courbe annuelle et le chiffre clé donnent la même valeur.
+    for t in territoires:
+        q07 = donnees["Q07"][f"{t}|tout"]
+        for a in annees:
+            egal(f"Taux de mortalité {a} ({t}) : courbe = chiffre clé", q07["series"][0]["v"][q07["labels"].index(str(a))], donnees["G08"][f"{t}|{a}"]["v"])
     # Courbe mensuelle : la série N-1 d'une année est la série de l'année précédente.
     for a in annees[1:]:
         q01 = donnees["Q01"][f"FR|{a}"]["series"][0]
@@ -509,6 +565,7 @@ def main():
     effectifs = {t: con.execute(f"select count(*) from acc where {filtre(annees[0], annees[-1], t)}").fetchone()[0] for t in territoires}
     meta_site = {
         "fictif": fictif, "genere": genere, "annees": annees, "source": source,
+        "source_population": json.loads((RACINE / "donnees" / "officiel" / "SOURCE_POPULATION.json").read_text(encoding="utf-8")),
         "periodes": [{"id": str(a), "nom": str(a)} for a in annees] + [{"id": "tout", "nom": f"Toutes les années ({annees[0]}-{annees[-1]})"}],
         "territoires": [{"id": "FR", "nom": "France entière", "groupe": ""}]
                        + [{"id": c, "nom": n, "groupe": "Régions"} for c, n in nom_reg]
