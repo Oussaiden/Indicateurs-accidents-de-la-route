@@ -96,7 +96,7 @@ Deux indicateurs : `G08` (chiffre clé, pour la période et le territoire choisi
 
 ## Limites connues
 
-- **Données fictives** : ne jamais citer ces chiffres comme réels.
+- **Données fictives (phase 1 seulement)** : le site en ligne affiche les données réelles de l'ONISR. Seuls les chiffres produits par `Regenerer-les-donnees.bat` ou `generer_fictif.py`, pour tester le rendu, sont inventés : ne jamais les citer comme réels, ni publier le site après cette commande, qui remplace les données réelles du dossier `site/data/`.
 - La qualification des **blessés hospitalisés** n'est pas comparable avant et après 2019 (note de l'ONISR) : les cartes concernées l'indiquent.
 - Les **nombres sont bruts**, sauf le taux de mortalité, rapporté aux habitants. Aucun indicateur ne tient compte du trafic.
 - Les **petits effectifs** (moins de 5) sont signalés sur la carte.
