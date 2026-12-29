@@ -163,8 +163,21 @@
   });
 
   /* ------------------------------------------------------------ navigation */
+  /* Page « Liste des indicateurs » : hors du parcours en trois étapes, avec sa propre adresse (#indicateurs). */
+  const ANCRE_LISTE = "#indicateurs", TITRE = document.title;
+  let listeOuverte = false;
+  function allerListe(focus) {
+    if (location.hash !== ANCRE_LISTE) history.pushState(null, "", ANCRE_LISTE);
+    listeOuverte = true; document.title = "Liste des indicateurs · Accidents de la route";
+    [1, 2, 3].forEach((k) => { $("#vue-" + k).hidden = true; });
+    $("#vue-4").hidden = false;
+    renderTop(); vue4(); window.scrollTo(0, 0);
+    if (focus !== false) { const h = $("#t4"); h.tabIndex = -1; h.focus({ preventScroll: true }); }
+  }
   function aller(n, focus) {
     if (n > 1 && !S.onglets.length) n = 1;
+    listeOuverte = false; $("#vue-4").hidden = true; document.title = TITRE;
+    if (location.hash === ANCRE_LISTE) history.pushState(null, "", location.pathname + location.search);
     S.etape = n;
     sauve();
     [1, 2, 3].forEach((k) => { $("#vue-" + k).hidden = k !== n; });
@@ -176,7 +189,7 @@
 
   /* ------------------------------------------------------------ barre supérieure (même structure que la démo) */
   function renderTop() {
-    const etapes = [[1, "Point de vue"], [2, "Tableau de bord"], [3, "Données utilisées"]], idx = S.etape - 1;
+    const etapes = [[1, "Point de vue"], [2, "Tableau de bord"], [3, "Données utilisées"]], idx = listeOuverte ? -1 : S.etape - 1;
     const p = PROFILS.find((x) => x.id === S.profil);
     const dis = (k) => (k > 1 && !S.onglets.length ? " disabled" : "");
     $("#top").innerHTML = `
@@ -185,6 +198,7 @@
       <nav class="steps" aria-label="Étapes"><ol>${etapes.map(([k, nom]) => `<li><button type="button" data-go="${k}"${dis(k)} class="${k - 1 === idx ? "on" : k - 1 < idx ? "done" : ""}"${k - 1 === idx ? ' aria-current="step"' : ""}><span class="n">${k - 1 < idx ? IC.check : k}</span><span class="l">${nom}</span></button></li>`).join("")}</ol></nav>
       <div class="top-r">
         ${p ? `<button type="button" class="chip-sect" data-go="1" title="Changer de point de vue"><span class="chip-i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${p.pic}"/></svg></span><span>${esc(p.court)}</span></button>` : ""}
+        <button type="button" class="ghost kbd-btn${listeOuverte ? " on" : ""}" data-liste aria-label="Liste des indicateurs"${listeOuverte ? ' aria-current="page"' : ""}>${IC.liste}<span class="hide-s">Indicateurs</span></button>
         <button type="button" class="ghost kbd-btn" id="open-cmd" aria-label="Rechercher un indicateur (Ctrl+K)">${IC.search}<span class="hide-s">Rechercher</span><kbd>Ctrl K</kbd></button>
         <button type="button" class="ghost kbd-btn" id="palette" aria-haspopup="dialog" aria-label="Personnaliser l'apparence : couleurs et mise en forme">${IC.palette}<span class="hide-s">Apparence</span></button>
         <button type="button" class="ghost icon" id="theme" aria-label="Basculer le thème clair ou sombre" title="Thème">${sombre() ? IC.sun : IC.moon}</button>
@@ -207,7 +221,7 @@
           <p class="eyebrow">${IC.spark} ${META.fictif ? "Données fictives de démonstration" : "Données de l'ONISR, " + an[0] + " à " + an[an.length - 1]}</p>
           <h1 id="t1">Les accidents de la route, <em>indicateur par indicateur.</em></h1>
           <p class="lede">Choisissez le point de vue qui vous ressemble : il prépare un premier tableau de bord que vous pourrez ensuite modifier librement. Chaque indicateur s'accompagne d'une aide qui explique sa définition, sa formule et la façon de le lire.</p>
-          <p class="hero-n"><b>${CAT.indicateurs.length}</b> indicateurs dans le catalogue<span aria-hidden="true"> · </span><b>${CAT.familles.length}</b> familles : ${CAT.familles.map((f) => f.nom.toLowerCase()).join(", ")}, de ${an[0]} à ${an[an.length - 1]}</p>
+          <p class="hero-n"><b>${CAT.indicateurs.length}</b> indicateurs dans le catalogue<span aria-hidden="true"> · </span><b>${CAT.familles.length}</b> familles : ${CAT.familles.map((f) => f.nom.toLowerCase()).join(", ")}, de ${an[0]} à ${an[an.length - 1]} <button type="button" class="hero-lk" data-liste>Voir la liste</button></p>
           <ol class="how"><li><b>1</b><span>Choisissez votre point de vue</span></li><li><b>2</b><span>Glissez vos indicateurs sur le tableau</span></li><li><b>3</b><span>Consultez les données utilisées</span></li></ol>
         </div>
         <div class="hero-r" aria-hidden="true"><div class="peek" id="peek"></div><p class="peek-n" id="peek-n"></p></div>
@@ -436,6 +450,7 @@
     copy: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/></svg>',
     cal: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="2"/><path d="M2.5 7h11M5.5 2v3M10.5 2v3"/></svg>',
     palette: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.8a6.2 6.2 0 1 0 0 12.4c1 0 1.5-.7 1.5-1.4 0-.9-.8-1.1-.8-1.9 0-.7.6-1.2 1.4-1.2h1.4A2.6 2.6 0 0 0 14.1 7.1C14.1 4.1 11.4 1.8 8 1.8z"/><circle cx="4.9" cy="7.6" r=".7" fill="currentColor"/><circle cx="7" cy="4.8" r=".7" fill="currentColor"/><circle cx="10.2" cy="4.9" r=".7" fill="currentColor"/></svg>',
+    liste: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 4h7.5M6 8h7.5M6 12h7.5M2.8 4h.1M2.8 8h.1M2.8 12h.1"/></svg>',
     dossier: '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 4a1 1 0 0 1 1-1H5l1.2 1.5h5.3a1 1 0 0 1 1 1V10a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1z"/></svg>',
     export: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 10V2.5M4.8 5.5L8 2.3l3.2 3.2M2.5 9.5v4h11v-4"/></svg>',
   };
@@ -690,7 +705,7 @@
 
   /* ------------------------------------------------------------ aide (même fenêtre que la fiche détail de la démo) */
   function ouvrirAide(m) {
-    const fam = CAT.familles.find((f) => f.id === m.famille), ajoute = ongletCourant() && ongletCourant().cartes.some((c) => c.id === m.id) && S.etape === 2;
+    const fam = CAT.familles.find((f) => f.id === m.famille), ajoute = ongletCourant() && ongletCourant().cartes.some((c) => c.id === m.id), surTableau = S.etape === 2 && !listeOuverte;
     const sens = { baisse_bonne: "Une baisse est une bonne nouvelle.", hausse_bonne: "Une hausse est une bonne nouvelle.", neutre: "Sans jugement : une hausse ou une baisse n'est pas bonne ou mauvaise en soi." }[m.sens];
     const d = dlg(`
       <header class="dlg-h"><div><p class="eyebrow sm">${esc(fam.nom)} · ${esc(m.id)}</p><h2 id="dlg-t">${esc(m.nom)}</h2>
@@ -710,7 +725,7 @@
           ${m.colonnes.some((c) => c.startsWith("population.")) ? `<p class="hint">Population : ${esc(META.source_population.nom)} · licence ${esc(META.source_population.licence)} · ${esc(META.source_population.millesime)}.</p>` : ""}
         </div>
       </div>
-      <footer class="dlg-f"><button type="button" class="ghost" id="dlg-close">Fermer</button>${S.etape === 2 ? `<button type="button" class="${ajoute ? "ghost danger" : "primary"}" id="dlg-add">${ajoute ? IC.trash + "<span>Retirer du tableau</span>" : IC.plus + "<span>Ajouter au tableau de bord</span>"}</button>` : ""}</footer>`);
+      <footer class="dlg-f"><button type="button" class="ghost" id="dlg-close">Fermer</button>${surTableau ? `<button type="button" class="${ajoute ? "ghost danger" : "primary"}" id="dlg-add">${ajoute ? IC.trash + "<span>Retirer du tableau</span>" : IC.plus + "<span>Ajouter au tableau de bord</span>"}</button>` : ""}</footer>`);
     $("#dlg-x").onclick = $("#dlg-close").onclick = () => d.close();
     const add = $("#dlg-add"); if (add) add.onclick = () => { d.close(); basculer(m.id); };
     charger(m.id).then((data) => {
@@ -833,6 +848,49 @@
     $("#prt").addEventListener("click", () => window.print());
   }
 
+  /* ------------------------------------------------------------ vue 4 : liste de tous les indicateurs, indépendante du tableau de bord.
+     Tout vient du catalogue : un nouvel indicateur y apparaît seul (résumé « resume », sinon sa définition). */
+  let listeQ = "", listeFam = "tous";
+  const resume = (m) => m.resume || m.definition;
+  function vue4() {
+    const retour = S.onglets.length ? S.etape : 1;
+    $("#vue-4").innerHTML = `
+      <div class="donnees">
+        <header class="dn-h">
+          <div><p class="eyebrow sm">${META.fictif ? "Données fictives de démonstration" : esc(META.source.nom)}</p><h1 id="t4">Liste des indicateurs</h1>
+            <p class="lede sm">Les ${CAT.indicateurs.length} indicateurs du site et ce que chacun permet de voir, qu'ils soient ou non sur votre tableau de bord.</p></div>
+          <div class="dn-act"><button type="button" class="ghost" data-go="${retour}">${IC.left}<span>${retour === 1 ? "Retour à l'accueil" : retour === 2 ? "Retour au tableau" : "Retour aux données"}</span></button>
+            <button type="button" class="ghost" id="li-prt">${IC.print}<span>Imprimer / PDF</span></button></div>
+        </header>
+        <div class="li-filtres">
+          <label class="srch">${IC.search}<span class="sr">Rechercher dans la liste</span><input id="li-q" type="search" placeholder="Rechercher : tués, nuit, vélo…" autocomplete="off" value="${esc(listeQ)}" /></label>
+          <div class="tabs" id="li-fam" role="group" aria-label="Familles d'indicateurs"></div>
+        </div>
+        <div id="li-liste"></div>
+      </div>`;
+    $("#li-q").addEventListener("input", (e) => { listeQ = e.target.value; rendreListe(true); });
+    $("#li-prt").addEventListener("click", () => window.print());
+    $("#li-fam").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-fam]"); if (!b) return;
+      listeFam = b.dataset.fam; rendreListe(true); $(`#li-fam [data-fam="${listeFam}"]`).focus();
+    });
+    $("#li-liste").addEventListener("click", (e) => { const b = e.target.closest("[data-fiche]"); if (b) ouvrirAide(IND[b.dataset.fiche]); });
+    rendreListe();
+  }
+  function rendreListe(annonce) {
+    const q = norm(listeQ.trim()), trouves = CAT.indicateurs.filter((m) => !q || norm(m.nom + " " + resume(m) + " " + m.definition).includes(q));
+    const nb = (id) => trouves.filter((m) => id === "tous" || m.famille === id).length;
+    $("#li-fam").innerHTML = [{ id: "tous", nom: "Tous" }].concat(CAT.familles).map((f) => `<button type="button" data-fam="${f.id}" aria-pressed="${listeFam === f.id}" class="${listeFam === f.id ? "on" : ""}">${esc(f.nom)}<span class="cnt">${nb(f.id)}</span></button>`).join("");
+    const ligne = (m) => `<li class="li-r"><span class="w-p" aria-hidden="true">${Pictos.html(m.id, 20) || ico(KIND[m.visuel] || "line", 18)}</span>
+      <div class="li-x"><h3>${esc(m.nom)}</h3><p>${esc(resume(m))}</p></div>
+      <button type="button" class="lnk" data-fiche="${m.id}" aria-label="Voir la fiche : ${esc(m.nom)}">Voir la fiche</button></li>`;
+    $("#li-liste").innerHTML = CAT.familles.filter((f) => listeFam === "tous" || listeFam === f.id).map((f) => {
+      const l = trouves.filter((m) => m.famille === f.id);
+      return l.length ? `<section class="grp-card" aria-labelledby="lf-${f.id}"><h2 id="lf-${f.id}"><i style="background:var(--s${f.couleur})"></i>${esc(f.nom)}<span class="cnt">${l.length}</span></h2><ul class="li-l">${l.map(ligne).join("")}</ul></section>` : "";
+    }).join("") || '<p class="empty-s">Aucun indicateur ne correspond.</p>';
+    if (annonce) { const n = nb(listeFam); annoncer(n + (n > 1 ? " indicateurs" : " indicateur")); }
+  }
+
   /* ------------------------------------------------------------ palette de commandes (Ctrl+K), comme la démo */
   let cmdIdx = 0, cmdList = [];
   function ouvrirCmd() {
@@ -842,13 +900,13 @@
   }
   function rendreCmd() {
     const nq = norm($("#cmd-q").value), dedans = new Set(ongletCourant().cartes.map((c) => c.id));
-    cmdList = CAT.indicateurs.filter((k) => !nq || norm(k.nom).includes(nq)).slice(0, 40);
+    cmdList = CAT.indicateurs.filter((k) => !nq || norm(k.nom).includes(nq)).slice(0, 60);
     $("#cmd-l").innerHTML = cmdList.map((k, i) => `<li role="option" id="co${i}" aria-selected="${i === cmdIdx}" data-i="${i}" class="${i === cmdIdx ? "on" : ""}"><span class="li-i">${ico(KIND[k.visuel] || "line", 20)}</span><span class="co-n">${esc(k.nom)}<small>${esc(CAT.familles.find((f) => f.id === k.famille).nom)}</small></span><span class="co-s">${dedans.has(k.id) ? "Déjà ajouté" : "↵ Ajouter"}</span></li>`).join("") || '<li class="empty-s">Aucun résultat</li>';
     $("#cmd-q").setAttribute("aria-activedescendant", "co" + cmdIdx);
   }
   function choisirCmd(i) {
     const k = cmdList[i]; if (!k) return; $("#cmd").close();
-    if (S.etape !== 2) aller(2);
+    if (S.etape !== 2 || listeOuverte) aller(2);
     if (ongletCourant().cartes.some((c) => c.id === k.id)) toast("« " + k.nom + " » est déjà sur le tableau."); else basculer(k.id);
   }
   document.addEventListener("keydown", (e) => {
@@ -892,15 +950,22 @@
     CAT.indicateurs.forEach((i) => { IND[i.id] = i; });
     S = charge();
     $("#top").addEventListener("click", (e) => {
+      if (e.target.closest("[data-liste]")) { allerListe(); return; }
       const g = e.target.closest("[data-go]"); if (g) { if (!g.disabled) aller(Number(g.dataset.go)); return; }
       if (e.target.closest("#open-cmd")) { ouvrirCmd(); return; }
       if (e.target.closest("#palette")) { ouvrirApparence(); return; }
       if (e.target.closest("#theme")) { S.theme = sombre() ? "clair" : "sombre"; sauve(); appliqueTheme(); }
     });
-    $("#principal").addEventListener("click", (e) => { const g = e.target.closest("[data-go]"); if (g && !g.disabled) aller(Number(g.dataset.go)); });
+    $("#principal").addEventListener("click", (e) => { if (e.target.closest("[data-liste]")) { allerListe(); return; } const g = e.target.closest("[data-go]"); if (g && !g.disabled) aller(Number(g.dataset.go)); });
     window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (S.theme === "auto") { appliqueApparence(); renderTop(); } });
     appliqueTheme(); brancheInfobulles();
+    const listeDemandee = location.hash === ANCRE_LISTE;
+    if (listeDemandee) history.replaceState(null, "", location.pathname + location.search);
     aller(S.onglets.length ? Math.max(2, S.etape === 3 ? 3 : 2) : 1, false);
+    if (listeDemandee) allerListe(false);
+    window.addEventListener("popstate", () => {   /* boutons Précédent et Suivant du navigateur */
+      if (location.hash === ANCRE_LISTE) allerListe(); else if (listeOuverte && !location.hash) aller(S.etape);
+    });
   }
   init();
 })();

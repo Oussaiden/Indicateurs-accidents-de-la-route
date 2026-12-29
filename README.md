@@ -3,6 +3,7 @@
 Site statique et interactif pour explorer les accidents corporels de la circulation routière en France.
 Le visiteur choisit un point de vue, compose son tableau de bord à partir d'un catalogue de 42 indicateurs,
 règle la période et le territoire (France, régions, outre-mer compris), et lit chaque visuel avec une aide (définition, formule, lecture).
+Une page à part, « Liste des indicateurs » (adresse du site suivie de `#indicateurs`), présente tous les indicateurs avec un bref résumé, qu'ils soient ou non sur le tableau de bord.
 Il peut replier la bibliothèque et personnaliser l'apparence (6 palettes de couleurs validées, 4 mises en forme) ; ces choix sont mémorisés dans son navigateur.
 
 **Phase 2 (état actuel) : données réelles de l'ONISR, 2019 à 2025** (data.gouv.fr, Licence Ouverte), 382 721 accidents corporels.
@@ -57,7 +58,7 @@ donnees/fictif/*.csv  ->  DuckDB  ->  calculs/<ID>.sql  ->  site/data/<ID>.json 
    - `chaleur` : `ligne`, `col`, `valeur`
    - `carte` : `region`, `valeur`
    - `liste` : des colonnes libres dont les alias sont les titres affichés (la première est le libellé) ; une colonne `_pied` vraie marque la ligne de total épinglée en bas
-2. Ajouter son entrée dans `construction/catalogue.json` (identifiant, famille, nom, définition, formule, unité, sens favorable, visuel, taille, colonnes sources, notes).
+2. Ajouter son entrée dans `construction/catalogue.json` (identifiant, famille, nom, résumé `resume` d'une ou deux phrases simples pour la page « Liste des indicateurs », définition, formule, unité, sens favorable, visuel, taille, colonnes sources, notes).
 3. Relancer `python construction/construire.py`.
 
 ## Données réelles (phase 2)
