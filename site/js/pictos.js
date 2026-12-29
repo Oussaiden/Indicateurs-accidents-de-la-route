@@ -37,8 +37,8 @@
     pont: '<path d="M3 20h18M5 20v-7a7 7 0 0 1 14 0v7M9 20v-7M15 20v-7"/>',
   };
   const DE = {
-    G01: "accident", G02: "tue", G03: "lit", G04: "pansement", G05: "pourcent", G06: "pourcent", G07: "entonnoir",
-    Q01: "calendrier", Q02: "tendance", Q03: "calendrier", Q04: "horloge", Q05: "soleil", Q06: "calendrier",
+    G01: "accident", G02: "tue", G03: "lit", G04: "pansement", G05: "pourcent", G06: "pourcent", G07: "entonnoir", G08: "tue",
+    Q01: "calendrier", Q02: "tendance", Q03: "calendrier", Q04: "horloge", Q05: "soleil", Q06: "calendrier", Q07: "tendance",
     O02: "repere", O03: "repere", O04: "route", O05: "route", O06: "vitesse", O07: "carrefour", O08: "mairie", O09: "axe", O11: "axe",
     U01: "personnes", U02: "femme", U03: "personnes", U04: "bouclier", U05: "mallette",
     C01: "choc", C02: "manoeuvre", C03: "arbre", C04: "cible",

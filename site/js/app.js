@@ -10,10 +10,10 @@
   const PROFILS = [
     { id: "collectivite", court: "Collectivité", nom: "Élu ou responsable de collectivité", pic: "M4 20V9l8-5 8 5v11M9 20v-6h6v6",
       desc: "Où, quand et sur quelles routes les accidents graves se concentrent.",
-      cartes: ["G01", "G02", "G05", "Q02", "O08", "O05", "Q04"] },
+      cartes: ["G01", "G02", "G08", "G05", "Q02", "Q07", "O08", "O05", "Q04"] },
     { id: "curieux", court: "Grand public", nom: "Grand public ou journaliste", pic: "M4 5h16v14H4zM8 9h8M8 13h8",
       desc: "Une vue d'ensemble : combien d'accidents, quand, qui est touché, avec quels véhicules.",
-      cartes: ["G01", "G02", "G03", "Q02", "G07", "Q01", "V03", "V04", "V05", "V06"] },
+      cartes: ["G01", "G02", "G03", "G08", "Q02", "G07", "Q01", "V03", "V04", "V05", "V06"] },
     { id: "vulnerables", court: "Usagers vulnérables", nom: "Piétons, cyclistes et deux-roues", pic: "M5 17a3 3 0 100-.1M19 17a3 3 0 100-.1M5 17l4-8h5l5 8M9 9l-1-3",
       desc: "Les usagers les plus exposés : gravité, équipements de sécurité, véhicules impliqués.",
       cartes: ["V03", "V04", "V05", "V06", "V02", "U03", "U04", "K02", "U01"] },
@@ -36,7 +36,7 @@
     "Les données sont anonymisées et agrégées. Les petits effectifs (moins de 5) sont signalés : ils ne forment pas une tendance.",
     "Depuis 2018, la qualification de « blessé hospitalisé » n'est pas comparable à celle des années précédentes (changement de saisie des forces de l'ordre) ; l'indicateur n'est plus labellisé depuis 2019.",
     "Seuls les accidents corporels relevés par les forces de l'ordre sont comptés : les accidents purement matériels n'y figurent pas.",
-    "Les nombres sont bruts : sans la population ni le trafic, on ne peut pas comparer deux territoires comme on compare des risques.",
+    "Les nombres sont bruts, sauf le taux de mortalité, rapporté aux habitants. Aucun indicateur ne tient compte du trafic : un territoire de passage ou touristique peut avoir un taux élevé.",
     "Les valeurs « non renseigné » sont comptées à part et affichées, jamais effacées.",
   ];
 
@@ -237,7 +237,7 @@
     const ids = (p.cartes.length ? p.cartes : []).concat(["G01", "Q02", "O02"]).filter((id, i, a) => IND[id] && bons.includes(IND[id].visuel) && a.indexOf(id) === i).slice(0, 3);
     const n = ++peekN; $("#peek-n").textContent = p.nom + (META.fictif ? " (données fictives)" : "");
     const blocs = await Promise.all(ids.map(async (id, i) => {
-      const m = IND[id], t = tranche(await charger(id)); if (!t) return "";
+      const m = IND[id], t = tranche(await charger(id)); if (!t || t.msg) return "";
       return `<div class="pk pk${i}"><div class="pk-t">${esc(m.nom)}</div><div class="pk-c">${V.rendre(m, t, Object.assign({}, contexteCarte(), { taille: "s" })).svg}</div></div>`;
     }));
     if (n === peekN && $("#peek") === el) el.innerHTML = blocs.join("");
@@ -636,7 +636,7 @@
     const p = data.fixe === "periode" ? "tout" : S.periode;
     if (S.commune && data.fixe !== "territoire") {   /* indicateur à l'échelle d'une commune (cinq chiffres clés, mois, années) */
       const d = COMDATA[S.territoire.slice(1)], i = d && d.tranches[data.id];
-      return i ? i[`c${S.commune}|${p}`] : undefined;
+      return i ? i[`c${S.commune}|${p}`] || i[`c${S.commune}|tout`] : undefined;   /* le taux de mortalité n'existe que sur toutes les années */
     }
     const t = data.fixe === "territoire" ? "FR" : S.territoire;
     return data.tranches[`${t}|${p}`];
@@ -651,6 +651,7 @@
       if (!p) { vis.innerHTML = S.commune && data.fixe !== "territoire"
         ? `<p class="vide">Cet indicateur n'est pas calculé à l'échelle d'une commune : les effectifs y sont trop faibles. Choisissez « Toutes les communes » pour le voir sur le département.</p>`
         : `<p class="vide">Pas de données pour cette combinaison.</p>`; return; }
+      if (p.msg) { vis.innerHTML = `<p class="vide">${esc(p.msg)}</p>`; return; }
       const ctx = contexteCarte();
       if (enTableau.has(c.id)) {
         const t = V.tableau(m, p, ctx);
@@ -666,6 +667,8 @@
       if (data.fixe === "periode") lignes.push("Toutes les années, quelle que soit la période choisie.");
       if (p.nd && p.nd.n) lignes.push(`Non renseigné : ${F.pct(p.nd.part)} (${F.n(p.nd.n)}).`);
       if (p.petits) lignes.push(`<span class="att">⚠ ${p.petits} valeur${p.petits > 1 ? "s" : ""} inférieure${p.petits > 1 ? "s" : ""} à 5 : à interpréter avec prudence.</span>`);
+      if (p.note) lignes.push(esc(p.note));
+      if (p.faible != null) lignes.push(`<span class="att">⚠ Calculé sur ${p.faible} tué${p.faible > 1 ? "s" : ""} : à interpréter avec prudence.</span>`);
       if (m.rupture2019) lignes.push(`<span class="att">⚠ Blessés hospitalisés : non comparables avant 2019 (voir l'aide).</span>`);
       pied.innerHTML = lignes.join("");
     } catch (e) {
@@ -704,6 +707,7 @@
           ${m.note ? `<p class="hint"><b>À savoir :</b> ${esc(m.note)}</p>` : ""}
           ${META.fictif ? `<p class="hint"><b>Données fictives de démonstration :</b> les valeurs affichées sont inventées, elles servent à juger le rendu du site.</p>`
             : `<p class="hint">Source : ${esc(META.source.nom)} · licence ${esc(META.source.licence)} · millésime ${esc(META.source.millesime)} · extraction du ${esc(META.source.extraction)}.</p>`}
+          ${m.colonnes.some((c) => c.startsWith("population.")) ? `<p class="hint">Population : ${esc(META.source_population.nom)} · licence ${esc(META.source_population.licence)} · ${esc(META.source_population.millesime)}.</p>` : ""}
         </div>
       </div>
       <footer class="dlg-f"><button type="button" class="ghost" id="dlg-close">Fermer</button>${S.etape === 2 ? `<button type="button" class="${ajoute ? "ghost danger" : "primary"}" id="dlg-add">${ajoute ? IC.trash + "<span>Retirer du tableau</span>" : IC.plus + "<span>Ajouter au tableau de bord</span>"}</button>` : ""}</footer>`);
@@ -711,7 +715,7 @@
     const add = $("#dlg-add"); if (add) add.onclick = () => { d.close(); basculer(m.id); };
     charger(m.id).then((data) => {
       const vis = $("#dlg-chart"), p = tranche(data); if (!vis) return; vis.removeAttribute("aria-busy");
-      if (!p) { vis.innerHTML = `<p class="vide">Pas de données pour cette combinaison.</p>`; return; }
+      if (!p || p.msg) { vis.innerHTML = `<p class="vide">${esc(p ? p.msg : "Pas de données pour cette combinaison.")}</p>`; return; }
       const rendu = V.rendre(m, p, Object.assign({}, contexteCarte(), { taille: "m" })); vis.innerHTML = rendu.svg; if (rendu.apres) rendu.apres(vis);
     }).catch(() => {});
   }
@@ -724,9 +728,9 @@
   const cel = (x) => { const s = x == null ? "" : String(x); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   async function lignesCsv(m) {
     const data = await charger(m.id), p = tranche(data);
-    if (!p) return [];
+    if (!p || p.msg) return [];
     const t = data.fixe === "territoire" ? "France entière" : nomLieu();
-    const per = data.fixe === "periode" ? nomPeriode("tout") : nomPeriode(S.periode);
+    const per = p.per || (data.fixe === "periode" ? nomPeriode("tout") : nomPeriode(S.periode));
     return V.longues(m, p, contexteCarte()).map((r) => [m.nom, t, per, META.fictif ? "oui" : "non", r[0], r[1], r[2]]);
   }
   const ENTETE = ["indicateur", "territoire", "periode", "donnees_fictives", "categorie", "serie", "valeur"];
@@ -812,7 +816,8 @@
         <section class="card-s" aria-labelledby="src-t"><h2 id="src-t">Source</h2>
           <p><strong>${esc(s.nom)}</strong> · licence ${esc(s.licence)}</p>
           ${s.description ? `<p class="lede sm">${esc(s.description)}</p>` : ""}
-          <p class="lede sm">Années couvertes : ${META.annees[0]} à ${META.annees[META.annees.length - 1]} · calculé le ${esc(F.date(META.genere))}.</p></section>
+          <p class="lede sm">Années couvertes : ${META.annees[0]} à ${META.annees[META.annees.length - 1]} · calculé le ${esc(F.date(META.genere))}.</p>
+          <p class="lede sm"><strong>${esc(META.source_population.nom)}</strong> · licence ${esc(META.source_population.licence)} · ${esc(META.source_population.millesime)}. ${esc(META.source_population.description)}</p></section>
         <section aria-labelledby="dd"><div class="dd-h"><h2 id="dd">Indicateurs du tableau et colonnes sources</h2></div>
           ${n ? `<div class="grp-card"><h3>${esc(o.nom)}<span class="cnt">${n}</span></h3>
             <table class="inv"><thead><tr><th scope="col">Indicateur</th><th scope="col">Famille</th><th scope="col">Colonnes sources</th><th scope="col">Calcul</th></tr></thead><tbody>

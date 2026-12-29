@@ -3,6 +3,9 @@ donnees/fictif/
 donnees/officiel/*.csv
 donnees/officiel/insee/
 !donnees/officiel/communes.csv
+!donnees/officiel/communes_passage.csv
+!donnees/officiel/population.csv
+!donnees/officiel/population_complements.csv
 __pycache__/
 *.pyc
 image-couverture-*.png

@@ -15,7 +15,7 @@
   /* ------------------------------------------------------------ chiffre clé */
   function delta(meta, p, ctx) {
     const x = p.var != null ? p.var : p.dpts;
-    if (x == null) return { cls: "neutre", txt: ctx.periodeNom };
+    if (x == null) return { cls: "neutre", txt: p.per || ctx.periodeNom };
     const bon = meta.sens === "baisse_bonne" ? x < 0 : meta.sens === "hausse_bonne" ? x > 0 : null;
     const cls = x === 0 || bon === null ? "neutre" : bon ? "bon" : "mauvais";
     const fleche = x > 0 ? "▲" : x < 0 ? "▼" : "■";

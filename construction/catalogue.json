@@ -148,6 +148,24 @@
    "note": "Depuis 2018, la qualification de « blessé hospitalisé » n'est pas comparable à celle des années précédentes (changement de saisie par les forces de l'ordre) et l'indicateur n'est plus labellisé depuis 2019. Ne comparez pas avec les années antérieures."
   },
   {
+   "id": "G08",
+   "famille": "gravite",
+   "nom": "Tués pour 100 000 habitants",
+   "visuel": "chiffre",
+   "taille": "s",
+   "resume": "Compare la mortalité routière de territoires de tailles différentes, en tenant compte du nombre d'habitants.",
+   "definition": "Taux de mortalité routière : nombre de personnes tuées sur le territoire, rapporté à 100 000 habitants. Sur plusieurs années, c'est une moyenne annuelle. Pour une commune, le taux affiché est toujours la moyenne de toutes les années.",
+   "formule": "Tués ÷ habitants × 100 000, avec la population de la même année. Sur plusieurs années : total des tués ÷ total des habitants de chaque année × 100 000.",
+   "unite": "pour 100 000 hab.",
+   "sens": "baisse_bonne",
+   "colonnes": [
+    "usagers.grav",
+    "caracteristiques.com",
+    "population.habitants"
+   ],
+   "note": "Les tués sont comptés là où l'accident a eu lieu, pas là où ils habitaient : une commune traversée par une autoroute ou très touristique peut avoir un taux élevé. Dans une petite commune, un seul tué suffit à donner un taux très fort. L'ONISR publie ce taux par million d'habitants : 49 par million équivaut à 4,9 pour 100 000."
+  },
+  {
    "id": "Q01",
    "famille": "quand",
    "nom": "Accidents par mois",
@@ -177,6 +195,25 @@
    ],
    "fixe": "periode",
    "note": "Ce visuel montre toutes les années disponibles, quelle que soit la période choisie."
+  },
+  {
+   "id": "Q07",
+   "famille": "quand",
+   "nom": "Évolution du taux de mortalité",
+   "visuel": "courbe",
+   "taille": "m",
+   "resume": "Montre si le risque d'être tué sur la route, rapporté au nombre d'habitants, augmente ou diminue d'une année à l'autre.",
+   "definition": "Nombre de personnes tuées pour 100 000 habitants, pour chaque année disponible.",
+   "formule": "Tués de l'année ÷ habitants de l'année × 100 000.",
+   "unite": "pour 100 000 hab.",
+   "sens": "baisse_bonne",
+   "colonnes": [
+    "usagers.grav",
+    "caracteristiques.an",
+    "population.habitants"
+   ],
+   "fixe": "periode",
+   "note": "Ce visuel montre toutes les années disponibles, quelle que soit la période choisie. 2020 et 2021 sont marquées par les confinements. Dans un territoire peu peuplé, le taux varie beaucoup d'une année à l'autre."
   },
   {
    "id": "Q03",
